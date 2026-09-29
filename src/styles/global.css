@@ -568,6 +568,9 @@ body:has(.post-content) footer {
 }
 
 .post-content mjx-container[display="true"] {
+  /* Numbered equations set an inline min-width on both the container and
+     SVG. Constrain the scroll container while keeping the SVG full-size. */
+  min-width: 0 !important;
   max-width: 100%;
   margin: 1rem 0;
   padding: 0.5rem 0;
@@ -599,7 +602,11 @@ body:has(.post-content) footer {
 }
 
 .post-content mjx-container[display="true"] > svg {
-  max-width: 100%;
+  display: block;
+  max-width: none;
+  /* Auto margins center formulas that fit and become zero on overflow,
+     so the beginning of a wide formula remains reachable by scrolling. */
+  margin: 0 auto;
 }
 
 /* MathJax's context-menu/source dialog is injected outside the post tree. */
