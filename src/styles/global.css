@@ -369,6 +369,27 @@ body:has(.post-content) footer {
   margin: 1rem auto;
 }
 
+/* Figures — wrap an image and its source line in :::figure. The source line is
+   the last paragraph: smaller, centered and muted, so it reads as a caption. */
+.post-content .figure {
+  margin: 1.5rem 0;
+}
+
+.post-content .figure p {
+  margin-bottom: 0;
+}
+
+.post-content .figure img {
+  margin: 0 auto 0.5rem;
+}
+
+.post-content .figure p:last-child {
+  font-size: 0.9rem;
+  line-height: 1.5;
+  text-align: center;
+  color: color-mix(in srgb, var(--text-color) 72%, transparent);
+}
+
 /* Share one dot pattern across text links and SVG equation references.
    Native dotted text decorations and dotted borders use different spacing. */
 .post-content a:not(.cite-ref):not(.heading-anchor):not(svg a),
