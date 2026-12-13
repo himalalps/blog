@@ -1,0 +1,256 @@
+<!DOCTYPE html><html lang="zh-CN" data-astro-cid-sckkx6r4> <head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><script>
+      (() => {
+        const themeKey = 'vibe-theme';
+        const systemTheme = window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+
+        try {
+          const savedTheme = window.localStorage.getItem(themeKey);
+          document.documentElement.dataset.theme = savedTheme === 'dark' || savedTheme === 'light'
+            ? savedTheme
+            : systemTheme;
+        } catch {
+          document.documentElement.dataset.theme = systemTheme;
+        }
+      })();
+    </script><script>
+      window.MathJax = {
+        tex: {
+          tags: 'ams',
+          packages: { '[+]': ['ams'] },
+          macros: {
+            bm: ['\\boldsymbol{#1}', 1],
+            R: '\\mathbb{R}',
+            E: '\\mathbb{E}',
+            argmax: '\\operatorname*{arg\\,max}',
+            argmin: '\\operatorname*{arg\\,min}',
+            on: ['\\operatorname{#1}', 1],
+            dff: 'd_{\\mathrm{ff}}',
+          },
+        },
+        svg: { fontCache: 'global' },
+      };
+    </script><script async src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-svg.js"></script><title>范数控制与角步长调度：从 Muon 到 Hyperball - Vibe</title><meta name="description" content="从 Muon 的更新几何出发，梳理 Muown 的行范数分解、AngularMuown 的显式角步长、有效学习率对齐实验，以及 Hyperball 的调度分析，理解范数控制如何通过有效步长影响训练动态。"><link rel="icon" type="image/svg+xml" href="/favicon.svg"><link rel="alternate" type="application/rss+xml" href="/rss.xml" title="Vibe 博客"><style>.post-outline[data-astro-cid-xvrfupwn]{--outline-width: min(15rem, calc(100vw - 1.5rem) );position:fixed;top:calc(var(--post-header-offset) - 2.5rem);left:.75rem;width:max-content;z-index:90}.outline-panel[data-astro-cid-xvrfupwn]{position:absolute;top:calc(100% + .4rem);left:0;width:var(--outline-width);padding:.4rem;background:var(--bg-color);border:1px solid var(--border-color);box-shadow:0 4px 18px #00000024;border-radius:4px;opacity:0;visibility:hidden;transform:translateY(-.4rem);transition:opacity .16s ease,transform .16s ease,visibility .16s}.post-outline[data-astro-cid-xvrfupwn][data-expanded=true] .outline-panel[data-astro-cid-xvrfupwn]{opacity:1;visibility:visible;transform:translateY(0)}.outline-toggle[data-astro-cid-xvrfupwn]{display:flex;align-items:center;justify-content:space-between;gap:.75rem;min-width:4.5rem;max-width:var(--outline-width);height:28px;padding:0 .5rem;font-size:.75rem;font-weight:500;line-height:1;color:var(--text-color);background:var(--bg-color);border:1px solid var(--border-color);border-radius:3px;box-shadow:none;transform:none;text-transform:none}.outline-toggle[data-astro-cid-xvrfupwn]:hover{color:var(--accent-color);background:var(--code-bg)}.outline-toggle[data-astro-cid-xvrfupwn] svg[data-astro-cid-xvrfupwn]{flex-shrink:0;transition:transform .16s ease}.outline-current[data-astro-cid-xvrfupwn]{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.post-outline[data-astro-cid-xvrfupwn][data-expanded=true] .outline-toggle[data-astro-cid-xvrfupwn] svg[data-astro-cid-xvrfupwn]{transform:rotate(180deg)}.outline-links[data-astro-cid-xvrfupwn]{display:block;max-height:min(65dvh,calc(100dvh - var(--post-header-offset) - 1rem));overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin;padding:.25rem 0 .75rem}ol[data-astro-cid-xvrfupwn]{list-style:none}a[data-astro-cid-xvrfupwn]{display:block;padding:.4rem .5rem .4rem calc(.75rem + var(--outline-depth) * .85rem);border-left:2px solid transparent;font-size:.82rem;line-height:1.55;overflow-wrap:anywhere}a[data-astro-cid-xvrfupwn]:hover,a[data-astro-cid-xvrfupwn][aria-current=location]{color:var(--accent-color);border-left-color:var(--accent-color);background:var(--code-bg)}a[data-astro-cid-xvrfupwn]:focus-visible,.outline-toggle[data-astro-cid-xvrfupwn]:focus-visible{outline:2px solid var(--accent-color);outline-offset:-2px}@media (min-width: 1200px){.post-outline[data-astro-cid-xvrfupwn]{--outline-width: min(15rem, calc(50vw - 27.25rem) );left:max(.75rem,calc(50vw - 41.5rem))}}@media (prefers-reduced-motion: reduce){.post-outline[data-astro-cid-xvrfupwn],.outline-panel[data-astro-cid-xvrfupwn],.outline-toggle[data-astro-cid-xvrfupwn] svg[data-astro-cid-xvrfupwn]{transition:none}}@media print{.post-outline[data-astro-cid-xvrfupwn]{display:none}}.post-layout[data-astro-cid-yvbahnfj]{--post-header-offset: 7rem}.post-content[data-astro-cid-yvbahnfj]{min-width:0;width:100%}.post-layout[data-astro-cid-yvbahnfj] .post-content :is(h2,h3,h4,h5,h6){scroll-margin-top:var(--post-header-offset)}@media (max-width: 768px){.post-layout[data-astro-cid-yvbahnfj]{--post-header-offset: 10rem}}.date[data-astro-cid-yvbahnfj]{display:flex;flex-wrap:wrap;align-items:baseline;gap:.5rem 1rem}.post-cover[data-astro-cid-yvbahnfj]{display:block;width:100%;height:auto;margin-bottom:2.5rem;border:2px solid var(--border-color)}
+</style>
+<link rel="stylesheet" href="/_astro/_slug_.DMThHhcC.css"><script type="module" src="/_astro/hoisted.D43Ag2dx.js"></script></head> <body data-astro-cid-sckkx6r4> <header data-astro-cid-sckkx6r4> <nav data-astro-cid-sckkx6r4> <a href="/" class="logo" data-astro-cid-sckkx6r4>VIBE</a> <div class="search" data-astro-cid-sckkx6r4> <style>astro-island,astro-slot,astro-static-slot{display:contents}</style><script>(()=>{var e=async t=>{await(await t())()};(self.Astro||(self.Astro={})).load=e;window.dispatchEvent(new Event("astro:load"));})();;(()=>{var A=Object.defineProperty;var g=(i,o,a)=>o in i?A(i,o,{enumerable:!0,configurable:!0,writable:!0,value:a}):i[o]=a;var d=(i,o,a)=>g(i,typeof o!="symbol"?o+"":o,a);{let i={0:t=>m(t),1:t=>a(t),2:t=>new RegExp(t),3:t=>new Date(t),4:t=>new Map(a(t)),5:t=>new Set(a(t)),6:t=>BigInt(t),7:t=>new URL(t),8:t=>new Uint8Array(t),9:t=>new Uint16Array(t),10:t=>new Uint32Array(t),11:t=>1/0*t},o=t=>{let[l,e]=t;return l in i?i[l](e):void 0},a=t=>t.map(o),m=t=>typeof t!="object"||t===null?t:Object.fromEntries(Object.entries(t).map(([l,e])=>[l,o(e)]));class y extends HTMLElement{constructor(){super(...arguments);d(this,"Component");d(this,"hydrator");d(this,"hydrate",async()=>{var b;if(!this.hydrator||!this.isConnected)return;let e=(b=this.parentElement)==null?void 0:b.closest("astro-island[ssr]");if(e){e.addEventListener("astro:hydrate",this.hydrate,{once:!0});return}let c=this.querySelectorAll("astro-slot"),n={},h=this.querySelectorAll("template[data-astro-template]");for(let r of h){let s=r.closest(this.tagName);s!=null&&s.isSameNode(this)&&(n[r.getAttribute("data-astro-template")||"default"]=r.innerHTML,r.remove())}for(let r of c){let s=r.closest(this.tagName);s!=null&&s.isSameNode(this)&&(n[r.getAttribute("name")||"default"]=r.innerHTML)}let p;try{p=this.hasAttribute("props")?m(JSON.parse(this.getAttribute("props"))):{}}catch(r){let s=this.getAttribute("component-url")||"<unknown>",v=this.getAttribute("component-export");throw v&&(s+=` (export ${v})`),console.error(`[hydrate] Error parsing props for component ${s}`,this.getAttribute("props"),r),r}let u;await this.hydrator(this)(this.Component,p,n,{client:this.getAttribute("client")}),this.removeAttribute("ssr"),this.dispatchEvent(new CustomEvent("astro:hydrate"))});d(this,"unmount",()=>{this.isConnected||this.dispatchEvent(new CustomEvent("astro:unmount"))})}disconnectedCallback(){document.removeEventListener("astro:after-swap",this.unmount),document.addEventListener("astro:after-swap",this.unmount,{once:!0})}connectedCallback(){if(!this.hasAttribute("await-children")||document.readyState==="interactive"||document.readyState==="complete")this.childrenConnectedCallback();else{let e=()=>{document.removeEventListener("DOMContentLoaded",e),c.disconnect(),this.childrenConnectedCallback()},c=new MutationObserver(()=>{var n;((n=this.lastChild)==null?void 0:n.nodeType)===Node.COMMENT_NODE&&this.lastChild.nodeValue==="astro:end"&&(this.lastChild.remove(),e())});c.observe(this,{childList:!0}),document.addEventListener("DOMContentLoaded",e)}}async childrenConnectedCallback(){let e=this.getAttribute("before-hydration-url");e&&await import(e),this.start()}async start(){let e=JSON.parse(this.getAttribute("opts")),c=this.getAttribute("client");if(Astro[c]===void 0){window.addEventListener(`astro:${c}`,()=>this.start(),{once:!0});return}try{await Astro[c](async()=>{let n=this.getAttribute("renderer-url"),[h,{default:p}]=await Promise.all([import(this.getAttribute("component-url")),n?import(n):()=>()=>{}]),u=this.getAttribute("component-export")||"default";if(!u.includes("."))this.Component=h[u];else{this.Component=h;for(let f of u.split("."))this.Component=this.Component[f]}return this.hydrator=p,this.hydrate},e,this)}catch(n){console.error(`[astro-island] Error hydrating ${this.getAttribute("component-url")}`,n)}}attributeChangedCallback(){this.hydrate()}}d(y,"observedAttributes",["props"]),customElements.get("astro-island")||customElements.define("astro-island",y)}})();</script><astro-island uid="Z12Y7T3" prefix="v0" component-url="/_astro/Search.Cn1JOSfy.js" component-export="default" renderer-url="/_astro/client.Bwk31DU4.js" props="{&quot;posts&quot;:[1,[[0,{&quot;slug&quot;:[0,&quot;muon-norm-control&quot;],&quot;title&quot;:[0,&quot;范数控制与角步长调度：从 Muon 到 Hyperball&quot;],&quot;description&quot;:[0,&quot;从 Muon 的更新几何出发，梳理 Muown 的行范数分解、AngularMuown 的显式角步长、有效学习率对齐实验，以及 Hyperball 的调度分析，理解范数控制如何通过有效步长影响训练动态。&quot;],&quot;date&quot;:[0,&quot;2026-12-11&quot;],&quot;lang&quot;:[0,&quot;zh-CN&quot;]}],[0,{&quot;slug&quot;:[0,&quot;scale-invariant&quot;],&quot;title&quot;:[0,&quot;尺度与平移不变性&quot;],&quot;description&quot;:[0,&quot;按归一化、Attention、FFN、MoE 与残差模块讨论尺度和平移不变性，区分输入变换与参数对称性，并分析它们对梯度、有效学习率和权重衰减的影响。&quot;],&quot;date&quot;:[0,&quot;2026-10-18&quot;],&quot;lang&quot;:[0,&quot;zh-CN&quot;]}],[0,{&quot;slug&quot;:[0,&quot;model-initialization&quot;],&quot;title&quot;:[0,&quot;模型训练的初始化&quot;],&quot;description&quot;:[0,&quot;从二阶矩传播推导 LeCun、Xavier 与 Kaiming 初始化，分析 Transformer 的残差缩放，并用特征变化与谱范数解释 μP 的初始化和学习率如何随模型宽度变化。&quot;],&quot;date&quot;:[0,&quot;2026-09-08&quot;],&quot;lang&quot;:[0,&quot;zh-CN&quot;]}],[0,{&quot;slug&quot;:[0,&quot;transformer-wo-activation&quot;],&quot;title&quot;:[0,&quot;从 Linear Attention 到 Tensor Transformer：如果 Transformer 不再需要显式 Activation？&quot;],&quot;description&quot;:[0,&quot;从 DeepSeek-V4 对 SwiGLU 开销的讨论出发，借助 Bilinear FFN、Linear Attention 与多项式函数族，分析 Transformer 是否需要显式激活函数。&quot;],&quot;date&quot;:[0,&quot;2026-09-03&quot;],&quot;lang&quot;:[0,&quot;zh-CN&quot;]}],[0,{&quot;slug&quot;:[0,&quot;adam-to-whitening&quot;],&quot;title&quot;:[0,&quot;从 Adam 到在线矩阵 Whitening&quot;],&quot;description&quot;:[0,&quot;从 Adam 的对角二阶矩出发，理解在线矩阵 Whitening、KL-Root-Kron 及其 Kronecker 实现。&quot;],&quot;date&quot;:[0,&quot;2026-09-01&quot;],&quot;lang&quot;:[0,&quot;zh-CN&quot;]}],[0,{&quot;slug&quot;:[0,&quot;moe-designs&quot;],&quot;title&quot;:[0,&quot;模型架构：1. MoE&quot;],&quot;description&quot;:[0,&quot;模型架构系列第一篇，围绕 MoE 的基本结构、SwiGLU 与细粒度专家设计，梳理共享专家、路由函数、负载均衡和专家并行等关键取舍。&quot;],&quot;date&quot;:[0,&quot;2026-08-30&quot;],&quot;lang&quot;:[0,&quot;zh-CN&quot;]}]]],&quot;baseUrl&quot;:[0,&quot;&quot;],&quot;data-astro-cid-sckkx6r4&quot;:[0,true]}" ssr="" client="load" opts="{&quot;name&quot;:&quot;Search&quot;,&quot;value&quot;:true}" await-children=""><div class="search-container" data-astro-cid-sckkx6r4="true" data-v-4b7212b7><input type="search" value="" placeholder="搜索文章..." aria-label="搜索博客文章" autocomplete="off" class="search-input" data-v-4b7212b7><!----></div><!--astro:end--></astro-island> </div> <div class="header-tools" data-astro-cid-sckkx6r4> <a href="/archive" class="archive-link" aria-label="文章归档" title="文章归档" data-astro-cid-sckkx6r4><span class="archive-icon" aria-hidden="true" data-astro-cid-sckkx6r4>▤</span></a> <button id="theme-toggle" class="theme-toggle" type="button" aria-label="切换到深色模式" aria-pressed="false" title="切换到深色模式" data-astro-cid-sckkx6r4> <span class="theme-icon theme-icon-dark" aria-hidden="true" data-astro-cid-sckkx6r4>☾</span> <span class="theme-icon theme-icon-light" aria-hidden="true" data-astro-cid-sckkx6r4>☀</span> </button> </div> </nav> </header> <main data-astro-cid-sckkx6r4>  <div class="post-layout" data-astro-cid-yvbahnfj> <aside class="post-outline" aria-label="文章大纲" data-astro-cid-xvrfupwn><button class="outline-toggle" type="button" aria-controls="outline-panel" aria-expanded="false" aria-label="展开文章大纲" title="展开文章大纲" data-astro-cid-xvrfupwn><span class="outline-current" data-astro-cid-xvrfupwn>1. Muon 的更新几何与谱范数漂移</span><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" data-astro-cid-xvrfupwn><path d="m6 9 6 6 6-6" data-astro-cid-xvrfupwn></path></svg></button><div class="outline-panel" id="outline-panel" inert data-astro-cid-xvrfupwn><nav class="outline-links" aria-label="章节导航" data-astro-cid-xvrfupwn><ol data-astro-cid-xvrfupwn><li style="--outline-depth: 0" data-astro-cid-xvrfupwn><a href="#1-muon-%E7%9A%84%E6%9B%B4%E6%96%B0%E5%87%A0%E4%BD%95%E4%B8%8E%E8%B0%B1%E8%8C%83%E6%95%B0%E6%BC%82%E7%A7%BB" data-heading-id="1-muon-的更新几何与谱范数漂移" data-astro-cid-xvrfupwn>1. Muon 的更新几何与谱范数漂移</a></li><li style="--outline-depth: 0" data-astro-cid-xvrfupwn><a href="#2-muown%E5%B0%86%E8%A1%8C%E5%B9%85%E5%80%BC%E4%B8%8E%E6%96%B9%E5%90%91%E8%A7%A3%E8%80%A6%E4%BC%98%E5%8C%96" data-heading-id="2-muown将行幅值与方向解耦优化" data-astro-cid-xvrfupwn>2. Muown：将行幅值与方向解耦优化</a></li><li style="--outline-depth: 0" data-astro-cid-xvrfupwn><a href="#3-angularmuown%E6%8F%AD%E7%A4%BA%E9%9A%90%E5%BC%8F%E8%A7%92%E6%AD%A5%E9%95%BF%E8%A1%B0%E5%87%8F%E5%B9%B6%E6%98%BE%E5%BC%8F%E5%8C%96" data-heading-id="3-angularmuown揭示隐式角步长衰减并显式化" data-astro-cid-xvrfupwn>3. AngularMuown：揭示隐式角步长衰减并显式化</a></li><li style="--outline-depth: 0" data-astro-cid-xvrfupwn><a href="#4-%E6%9C%89%E6%95%88%E5%AD%A6%E4%B9%A0%E7%8E%87elr%E8%8C%83%E6%95%B0%E6%8E%A7%E5%88%B6%E7%9A%84%E6%95%88%E6%9E%9C%E8%83%BD%E5%90%A6%E7%94%A8%E8%B0%83%E5%AD%A6%E4%B9%A0%E7%8E%87%E5%A4%8D%E7%8E%B0" data-heading-id="4-有效学习率elr范数控制的效果能否用调学习率复现" data-astro-cid-xvrfupwn>4. 有效学习率（ELR）：范数控制的效果能否用调学习率复现？</a></li><li style="--outline-depth: 0" data-astro-cid-xvrfupwn><a href="#5-hyperball%E8%A7%92%E6%9C%89%E6%95%88%E5%AD%A6%E4%B9%A0%E7%8E%87%E4%B8%8E%E8%B0%83%E5%BA%A6%E9%99%B7%E9%98%B1" data-heading-id="5-hyperball角有效学习率与调度陷阱" data-astro-cid-xvrfupwn>5. Hyperball：角有效学习率与调度陷阱</a></li><li style="--outline-depth: 0" data-astro-cid-xvrfupwn><a href="#6-%E6%80%BB%E7%BB%93%E4%B8%89%E7%82%B9%E6%A0%B8%E5%BF%83%E5%88%A4%E6%96%AD" data-heading-id="6-总结三点核心判断" data-astro-cid-xvrfupwn>6. 总结：三点核心判断</a></li><li style="--outline-depth: 0" data-astro-cid-xvrfupwn><a href="#%E5%BC%95%E7%94%A8%E6%9C%AC%E6%96%87" data-heading-id="引用本文" data-astro-cid-xvrfupwn>引用本文</a></li><li style="--outline-depth: 0" data-astro-cid-xvrfupwn><a href="#%E5%8F%82%E8%80%83%E6%96%87%E7%8C%AE" data-heading-id="参考文献" data-astro-cid-xvrfupwn>参考文献</a></li></ol></nav></div></aside> <article class="post-content" data-astro-cid-yvbahnfj> <p class="date" data-astro-cid-yvbahnfj> <time datetime="2026-12-11" data-astro-cid-yvbahnfj>2026-12-11</time> <span id="vercount_container_page_pv" style="display: none;" data-astro-cid-yvbahnfj> <span id="vercount_value_page_pv" data-astro-cid-yvbahnfj></span>次阅读
+</span> </p>  <h1 id="范数控制与角步长调度从-muon-到-hyperball">范数控制与角步长调度：从 Muon 到 Hyperball</h1>
+<p>在语言模型预训练的优化器配置中，名义学习率往往不等于参数实际迈出的有效步长。权重范数的漂移、优化器内部的隐式状态以及参数与更新方向之间的夹角，都会改变每一步真实的更新尺度。本文整理近期几篇紧密衔接的论文，从 Muon 的更新几何出发，理解范数控制与角步长调度之间的关系。</p>
+<h2 id="1-muon-的更新几何与谱范数漂移">1. Muon 的更新几何与谱范数漂移<a class="heading-anchor" href="#1-muon-的更新几何与谱范数漂移" aria-label="跳转到本节">#</a></h2>
+<p>记 \(\bm W\) 为模型实际使用的权重矩阵，\(L(\bm W)\) 为损失函数，\(\bm G=\nabla_{\bm W}L(\bm W)\) 为梯度。考虑一步更新的一阶泰勒展开：</p>
+<span class="math-tight-anchor" aria-hidden="true"></span>
+\[L(\bm W+\Delta\bm W)\approx L(\bm W)+\langle\bm G,\Delta\bm W\rangle.\]
+<span class="math-tight-after-anchor" aria-hidden="true"></span>
+<p>要让损失下降最快，就等价于最小化内积 \(\langle\bm G,\Delta\bm W\rangle\)。现在给更新施加一个尺度约束：令 \(\Delta\bm W=-\eta\bm T\)，其中 \(\eta\) 为学习率，方向矩阵 \(\bm T\) 满足谱范数约束 \(\|\bm T\|_2\le1\)。代入上式后，最速下降问题转化为</p>
+<span class="math-tight-anchor" aria-hidden="true"></span>
+\[\bm O\in\underset{\|\bm T\|_2\le1}{\arg\max}\;\langle\bm G,\bm T\rangle.\]
+<span class="math-tight-after-anchor" aria-hidden="true"></span>
+<p>这就是谱范数约束下的最速下降。该问题的闭式解恰好是 Muon 所使用的谱正交化算子</p>
+<span class="math-tight-anchor" aria-hidden="true"></span>
+\[\bm O=\operatorname{msign}(\bm G).\]
+<span class="math-tight-after-anchor" aria-hidden="true"></span>
+<p>\(\operatorname{msign}\) 保留矩阵的左右奇异向量，并将所有非零奇异值归一化为 1，一般实际会使用 Newton–Schulz 迭代。真实场景一般还会带有系数为 \(\lambda\) 的 decoupled weight decay，Muon 的更新形式可写作</p>
+<span class="math-tight-anchor" aria-hidden="true"></span>
+\[\bm W_{t+1}=(1-\eta_t\lambda)\bm W_t-\eta_t\bm O_t.\]
+<span class="math-tight-after-anchor" aria-hidden="true"></span>
+<p>\(\operatorname{msign}\) 约束的是“更新方向”的谱范数，而不是权重 \(\bm W\) 自身的谱范数。即便加入 weight decay，它也只是对权重做整体收缩，并没有把权重投影回指定的谱范数球，更不能保证 \(\|\bm W\|_2\) 逐步下降。在多步累积更新下，权重自身的谱范数依然可能持续增长。</p>
+<p>Muown<span class="cite-ref" id="citation--lion2026muown--1"> (<a href="#bib-lion2026muown">1</a>)<span class="cite-pop"><span class="cite-pop-entry"><span class="cite-pop-num">1. </span>Lion K, Hübler F, Li B, Orvieto A, He N. Muown: Row-Norm Control for Muon Optimization. 2026. <a href="https://arxiv.org/abs/2605.10797" target="_blank" rel="noopener noreferrer">https://arxiv.org/abs/2605.10797</a></span></span></span> 在一个 500M 模型的 MLP 与 Attention 输出投影层上观测了这一现象：即使引入了 0.1 的 weight decay，权重的最大行范数与谱范数依然会在前期出现爬升，虽然相比完全不做 weight decay 来说已经可控很多。</p>
+<div class="figure"><p><img  src="/_astro/fig1.CQzp44pQ_Z1pUXff.webp" alt="Muown 论文 Figure 1 左两栏：MLP 层与 attention 输出投影层的谱范数与最大行范数随训练步数的变化，对比 Muon（λ=0、0.1）、Muown（λ=0）与固定行幅值的 Muown" width="1084" height="446" loading="lazy" decoding="async"></p><p>图 1：MLP 层（a）与 attention 输出投影层（b）的谱范数（圆点）和最大行范数（方块）随训练步数的变化，对比 Muon（λ=0、0.1）、Muown（λ=0）与固定行幅值的 Muown<span class="cite-ref" id="citation--lion2026muown--2"> (<a href="#bib-lion2026muown">1</a>)<span class="cite-pop"><span class="cite-pop-entry"><span class="cite-pop-num">1. </span>Lion K, Hübler F, Li B, Orvieto A, He N. Muown: Row-Norm Control for Muon Optimization. 2026. <a href="https://arxiv.org/abs/2605.10797" target="_blank" rel="noopener noreferrer">https://arxiv.org/abs/2605.10797</a></span></span></span>。</p></div>
+<p>为了定位漂移来源，作者给出了一个精确的代数分解。假设 \(\bm W\) 的每一行均非零，提取每行长度构成向量 \(\bm g\)，并将每行归一化得到单位行方向矩阵 \(\bm D\)，则有</p>
+<span class="math-tight-anchor" aria-hidden="true"></span>
+\[\bm W=\operatorname{Diag}(\bm g)\bm D,\qquad \|\bm D_i\|_2=1.\]
+<span class="math-tight-after-anchor" aria-hidden="true"></span>
+<p>由于 \(\|\bm W\|_2^2=\lambda_{\max}(\bm W\bm W^\top)\)，而</p>
+<span class="math-tight-anchor" aria-hidden="true"></span>
+\[\bm W\bm W^\top
+=\operatorname{Diag}(\bm g)\bm D\bm D^\top\operatorname{Diag}(\bm g)
+=\|\bm g\|_\infty^2\,\bm P\bm C\bm P,\]
+<span class="math-tight-after-anchor" aria-hidden="true"></span>
+<p>谱范数的平方可以精确拆成两个因子的乘积：</p>
+<span class="math-tight-anchor" aria-hidden="true"></span>
+\[\|\bm W\|_2^2=\|\bm g\|_\infty^2\,\lambda_{\max}(\bm P\bm C\bm P).\]
+<span class="math-tight-after-anchor" aria-hidden="true"></span>
+<p>其中第一项 \(\|\bm g\|_\infty^2\) 是最大行幅值的平方；第二项 \(\lambda_{\max}(\bm P\bm C\bm P)\) 可称为加权相干因子：\(\bm C=\bm D\bm D^\top\) 描述单位行方向之间的内积相关性，\(\bm P=\operatorname{Diag}(\bm g)/\|\bm g\|_\infty\) 保留了各行相对幅值的分布。如果所有行同比例放大，\(\lambda_{\max}(\bm P\bm C\bm P)\) 保持不变，谱范数的变化完全由第一项承担。</p>
+<p>代数恒等式本身无法判断哪个因子主导了训练中的漂移，论文的干预实验给出了答案：主导项是最大行幅值。从行幅值中分离出的相干因子（原论文纵轴绘制其平方根）在训练早期变化后便趋于稳定，并未随训练持续上升。将每一行的幅值固定在初始化值，仅允许方向继续更新，谱范数的系统性上升随即消失。</p>
+<div class="figure"><p><img  src="/_astro/fig2.CcEAjhXj_1UlSRL.webp" alt="Muown 论文 Figure 1 右两栏：MLP 层与 attention 输出投影层的加权相干因子平方根随训练步数的变化，对比固定行幅值的 Muown、Muown（λ=0）与 Muon（λ=0.1、0）" width="1044" height="438" loading="lazy" decoding="async"></p><p>图 2：MLP 层（c）与 attention 输出投影层（d）的加权相干因子平方根 \(\sqrt{\lambda_{\max}(\bm P\bm C\bm P)}\) 随训练步数的变化。四种设置都在早期变化后走平，没有随训练持续上升：固定行幅值的 Muown（蓝）稳定在 2.2–2.3，其余三种下降到 1.1–1.3<span class="cite-ref" id="citation--lion2026muown--3"> (<a href="#bib-lion2026muown">1</a>)<span class="cite-pop"><span class="cite-pop-entry"><span class="cite-pop-num">1. </span>Lion K, Hübler F, Li B, Orvieto A, He N. Muown: Row-Norm Control for Muon Optimization. 2026. <a href="https://arxiv.org/abs/2605.10797" target="_blank" rel="noopener noreferrer">https://arxiv.org/abs/2605.10797</a></span></span></span>。</p></div>
+<p>这为算法改造指明了直接的干预对象：显式分离行幅值。</p>
+<h2 id="2-muown将行幅值与方向解耦优化">2. Muown：将行幅值与方向解耦优化<a class="heading-anchor" href="#2-muown将行幅值与方向解耦优化" aria-label="跳转到本节">#</a></h2>
+<p>基于上述诊断，Muown<span class="cite-ref" id="citation--lion2026muown--4"> (<a href="#bib-lion2026muown">1</a>)<span class="cite-pop"><span class="cite-pop-entry"><span class="cite-pop-num">1. </span>Lion K, Hübler F, Li B, Orvieto A, He N. Muown: Row-Norm Control for Muon Optimization. 2026. <a href="https://arxiv.org/abs/2605.10797" target="_blank" rel="noopener noreferrer">https://arxiv.org/abs/2605.10797</a></span></span></span> 将第 \(i\) 行权重参数化为幅值与归一化方向的乘积：</p>
+<span class="math-tight-anchor" aria-hidden="true"></span>
+\[\bm W_i=\bm g_i\frac{\bm R_i}{\bm r_i},\qquad
+\bm r_i=\|\bm R_i\|_2,\qquad
+\bm U_i=\frac{\bm R_i}{\bm r_i}.\]
+<span class="math-tight-after-anchor" aria-hidden="true"></span>
+<p>这里 \(\bm g_i\) 是前向传播实际使用的每行权重幅值，\(\bm R_i\) 是未归一化的方向变量。根据链式法则，损失对 \(\bm g_i\) 与 \(\bm R_i\) 的梯度分别为</p>
+<span class="math-tight-anchor" aria-hidden="true"></span>
+\[\begin{aligned}
+\nabla_{\bm g_i}L&#x26;=\langle\bm G_i,\bm U_i\rangle,\\
+\nabla_{\bm R_i}L&#x26;=\frac{\bm g_i}{\bm r_i}\left(\bm G_i-\langle\bm G_i,\bm U_i\rangle\bm U_i\right).
+\end{aligned}\]
+<span class="math-tight-after-anchor" aria-hidden="true"></span>
+<p>幅值梯度是原始梯度在单位方向上的径向投影；方向梯度是剔除径向分量后的切向分量，再乘以尺度因子 \(\bm g_i/\bm r_i\)。</p>
+<p>在更新阶段，幅值与方向分别更新：</p>
+<ul>
+<li>幅值 \(\bm g\)：在实验实现中使用 Adam 更新；</li>
+<li>方向 \(\bm R\)：继续走 Muon 的动量、Nesterov 与谱正交化流程。</li>
+</ul>
+<p>最后重新组合出普通权重 \(\bm W\) 参与前向计算。整套参数化可以完全封装在优化器状态内部，不改动模型前向结构。</p>
+<div class="figure"><p><img  src="/_astro/fig3.Bjt8P--b_2k3ir6.webp" alt="Muown 论文 Figure 4：2.7B 模型的困惑度曲线，以及 124M 模型上学习率与 weight decay 的联合消融" width="1440" height="516" loading="lazy" decoding="async"></p><p>图 3：(a) 2.7B 模型在 FineWeb-Edu 上 Muon 与 Muown 的困惑度随训练 token 的变化，Muown 全程更低；(b) 124M 模型训练 5B token 后学习率与 weight decay 的联合消融，Muown 的曲线整体低于同 \(\lambda\) 的 Muon，最优值出现在测试过的最大学习率 \(6\times10^{-3}\) 处<span class="cite-ref" id="citation--lion2026muown--5"> (<a href="#bib-lion2026muown">1</a>)<span class="cite-pop"><span class="cite-pop-entry"><span class="cite-pop-num">1. </span>Lion K, Hübler F, Li B, Orvieto A, He N. Muown: Row-Norm Control for Muon Optimization. 2026. <a href="https://arxiv.org/abs/2605.10797" target="_blank" rel="noopener noreferrer">https://arxiv.org/abs/2605.10797</a></span></span></span>。</p></div>
+<p>Muown 在实验中展示了两方面优势：</p>
+<ul>
+<li>收敛质量：在 2.7B 模型配置下（同一数据与 token 预算、各自调优学习率），Muown 的 ppl 低于 Muon；</li>
+<li>调参稳定区间：在 124M 模型的学习率与权重衰减消融中，Muown 展现出明显更宽的稳定区间——在不少已经导致 Muon 性能明显恶化的较大学习率下，Muown 依然能维持接近最优的结果。</li>
+</ul>
+<h2 id="3-angularmuown揭示隐式角步长衰减并显式化">3. AngularMuown：揭示隐式角步长衰减并显式化<a class="heading-anchor" href="#3-angularmuown揭示隐式角步长衰减并显式化" aria-label="跳转到本节">#</a></h2>
+<p>Muown 的内部表示为 \((\bm g,\bm r,\bm R)\)，其中 \(\bm r\) 是各行方向长度 \(\bm r_i\) 构成的向量。改变 \(\bm g\) 会直接改变线性层的输出幅值；但如果把某一行 \(\bm R_i\) 整体乘上一个正数 \(a>0\)，归一化后的方向 \(\bm U_i\) 不变，模型前向使用的 \(\bm W_i\) 也完全不变。相对于有效权重 \(\bm W\)，Muown 每一行因此多出了一个对前向计算不可见的自由度——内部方向长度 \(\bm r_i\)。它虽然不改变当前输出，却决定了同样大小的更新能把方向转过多少角度。</p>
+<p>AngularMuown<span class="cite-ref" id="citation--huebler2026angularmuown--6"> (<a href="#bib-huebler2026angularmuown">2</a>)<span class="cite-pop"><span class="cite-pop-entry"><span class="cite-pop-num">2. </span>Hübler F, Lion K, Orvieto A, He N. Muown Implicitly Performs Angular Step-size Decay. 2026. <a href="https://arxiv.org/abs/2606.23637" target="_blank" rel="noopener noreferrer">https://arxiv.org/abs/2606.23637</a></span></span></span> 从 Muown 的内部状态切入，给出一个几何解释。设更新前的单位方向向量为 \(\bm U\)，加性位移为 \(\bm\xi\)。将其正交分解为径向分量与切向分量：</p>
+<span class="math-tight-anchor" aria-hidden="true"></span>
+\[\bm\xi=\langle\bm U,\bm\xi\rangle\bm U+\bm\xi_\perp.\]
+<span class="math-tight-after-anchor" aria-hidden="true"></span>
+<p>更新后的向量 \(\bm U+\bm\xi\) 在原方向上的坐标为 \(1+\langle\bm U,\bm\xi\rangle\)，垂直方向的长度为 \(\|\bm\xi_\perp\|_2\)，旋转角 \(\theta\) 可以精确写为</p>
+<span class="math-tight-anchor" aria-hidden="true"></span>
+\[\theta=\arctan\left(\frac{\|\bm\xi_\perp\|_2}{1+\langle\bm U,\bm\xi\rangle}\right).\]
+<span class="math-tight-after-anchor" aria-hidden="true"></span>
+<p>后续的行归一化只改变长度，完全保留这个角度。尽管初始方向梯度经过了切向投影，但随后的动量积累与谱正交化仍可能重新引入径向分量，因此分母上的 \(\langle\bm U,\bm\xi\rangle\) 不能省略。当步长较小且径向分量接近零时，旋转角近似等于切向位移长度 \(\|\bm\xi_\perp\|_2\)。</p>
+<p>现在把这一几何视角代回 Muown 的方向更新。把 \(\bm R_i=\bm r_i\bm U_i\) 代入并提出公因子 \(\bm r_i\)，外层的行归一化会消去这个正因子，留下一个 \(1/\bm r_i\) 的缩放：</p>
+<span class="math-tight-anchor" aria-hidden="true"></span>
+\[\bm U_{t,i}^{+}=\operatorname{RowNorm}\left(\bm U_{t,i}-\frac{\eta_t s_{m,n}}{\bm r_{t,i}}\bm O_{t,i}\right),\]
+<span class="math-tight-after-anchor" aria-hidden="true"></span>
+<p>其中 \(\bm O_{t,i}\) 是第 \(t\) 步正交化更新矩阵的第 \(i\) 行，\(s_{m,n}\) 是与矩阵形状有关的缩放系数。在小步且径向影响较小的条件下，实际角步长为</p>
+<span class="math-tight-anchor" aria-hidden="true"></span>
+\[\theta_{t,i}\approx\frac{\eta_t s_{m,n}\|\bm O_{t,i}^{\perp}\|_2}{\bm r_{t,i}}.\]
+<div class="figure"><p><img  src="/_astro/fig4.DLlaNyDq_yNnws.webp" alt="AngularMuown 论文 Figure 2：同样大小的加性更新作用在不同长度的方向向量上，产生的旋转角不同" width="618" height="660" loading="lazy" decoding="async"></p><p>图 4：同一个加性更新 \(\Delta\bm R=\eta\bm O\) 作用在长度不同的方向向量上：\(\bm R_{\mathrm{small}}\) 转过的 \(\theta_{\mathrm{small}}\) 明显大于 \(\bm R_{\mathrm{large}}\) 转过的 \(\theta_{\mathrm{large}}\)<span class="cite-ref" id="citation--huebler2026angularmuown--7"> (<a href="#bib-huebler2026angularmuown">2</a>)<span class="cite-pop"><span class="cite-pop-entry"><span class="cite-pop-num">2. </span>Hübler F, Lion K, Orvieto A, He N. Muown Implicitly Performs Angular Step-size Decay. 2026. <a href="https://arxiv.org/abs/2606.23637" target="_blank" rel="noopener noreferrer">https://arxiv.org/abs/2606.23637</a></span></span></span>。</p></div>
+<p>同一个加性更新，内部方向长度越大，形成的旋转角就越小。随着训练推进，\(\bm r\) 不断增长，即便外部名义学习率保持不变，方向的实际旋转也会越来越慢。论文还给出了一个 \(\sqrt t\) 增长的理想化直觉：假设每步更新严格切向且能量近似恒定，由勾股定理，新范数平方等于旧范数平方加上一个固定增量，累积下来每行的内部长度满足 \(\bm r_{t,i}\sim\sqrt t\)，角步长随之呈现 \(\theta\sim t^{-1/2}\) 的隐式衰减。真实训练中虽受动量、正交化与训练阶段影响而不严格服从该指数，但机制是明确的：Muown 的内部长度 \(\bm r\) 充当了一条隐式的角步长调度。</p>
+<p>AngularMuown 因此不再维护会不断增长的 \(\bm R\)，而是直接保存单位行方向 \(\bm U\)，并引入一个只作用于方向的显式乘子 \(\kappa_t\)：</p>
+<span class="math-tight-anchor" aria-hidden="true"></span>
+\[\bm U_{t+1}=\operatorname{RowNorm}\left(\bm U_t-\eta_t\kappa_t s_{m,n}\bm O_t\right),\]
+<span class="math-tight-after-anchor" aria-hidden="true"></span>
+\[\bm g_{t+1}=\operatorname{AdamStep}(\bm g_t,\nabla_{\bm g}L;\eta_t),\qquad
+\bm W_{t+1}=\operatorname{Diag}(\bm g_{t+1})\bm U_{t+1}.\]
+<span class="math-tight-after-anchor" aria-hidden="true"></span>
+<p>为了校准角步长，AngularMuown 搭配了两项设计：</p>
+<ul>
+<li>形状缩放系数：对 \(m\times n\) 的权重矩阵，正交化矩阵具有单位非零奇异值，总能量约为 \(\min(m,n)\)，平摊到 \(m\) 行上每行典型长度约为 \(\sqrt{\min(m,n)/m}\)。取其倒数作为形状缩放 \(s_{m,n}=\sqrt{\max(1,m/n)}\)，这使不同长宽比矩阵的典型行更新能量处于同一量级。在小步近切向条件下，典型转角可简化为 \(\theta_{t,i}\approx\eta_t\kappa_t\)（这属于平均能量论证，每行实际切向长度仍需实测）。</li>
+<li>多项式衰减调度：\(\kappa_t=[1+c(t-t_w)_+]^{-p}\)，其中 \((x)_+=\max(x,0)\)。在 warmup 阶段 \(\kappa_t\) 保持为 1，之后平滑衰减。论文在所测设置中发现 \(c=10^{-3}\)、\(p=1\) 表现良好。这种调度无需预先指定训练终点，可以直接用于 WSD 等带分支冷却的训练范式。</li>
+</ul>
+<p>实验从两方面验证了这一机制：</p>
+<ul>
+<li>
+<p>损失表现：与角度变化相呼应，带衰减的 AngularMuown 在调优配置中取得了更低的损失。原文在 2.5B、5B、7.5B、10B token 的 checkpoint branching 对比中报告了约 1.5×–2× 的等损失 token 加速（相对 AdamW 约 2×，相对 NorMuon 与 Muown 约 1.5×；换算为真实挂钟时间时，需综合考虑每步计算成本与分布式实现）。</p>
+<div class="figure"><p><img  src="/_astro/fig5.BX9nPVPO_Ms0YD.webp" alt="AngularMuown 论文 Figure 1：124M 模型 checkpoint branching 实验中各优化器的验证损失" width="1014" height="574" loading="lazy" decoding="async"></p><p>图 5：124M Transformer 在 FineWeb-Edu 上的 checkpoint branching 验证损失。在 2.5B、5B、7.5B、10B 四个分叉点上，AngularMuown 的损失都低于调优后的 Muown、NorMuon 与 AdamW<span class="cite-ref" id="citation--huebler2026angularmuown--8"> (<a href="#bib-huebler2026angularmuown">2</a>)<span class="cite-pop"><span class="cite-pop-entry"><span class="cite-pop-num">2. </span>Hübler F, Lion K, Orvieto A, He N. Muown Implicitly Performs Angular Step-size Decay. 2026. <a href="https://arxiv.org/abs/2606.23637" target="_blank" rel="noopener noreferrer">https://arxiv.org/abs/2606.23637</a></span></span></span>。</p></div>
+</li>
+<li>
+<p>角度轨迹：恒定 \(\kappa\) 的 AngularMuown 在稳定期平均转角基本走平；加入多项式衰减后转角逐步下降；Muown 的隐式退火同样表现为转角下降；而带权重衰减的 Muon 则维持在较高的转角平台。</p>
+<div class="figure"><p><img  src="/_astro/fig6.CBd3XuCr_kaLHg.webp" alt="AngularMuown 论文 Figure 3：各优化器在调优学习率下的验证损失与平均转角曲线" width="1440" height="490" loading="lazy" decoding="async"></p><p>图 6：(a) 124M 模型训练 2.5B token 的验证损失；(b) 逐步平均转角 \(\bar\theta\)。恒定 \(\kappa_t\equiv1\) 的 AngularMuown 转角在稳定期走平在约 \(0.6^\circ\)，带多项式衰减（\(\kappa_t\propto 1/t\)）的版本转角平滑下降，Muon（\(\lambda=0\)）、NorMuon 与 Muown 同样下降，而带 weight decay 的 Muon（\(\lambda=0.1\)）始终高于这三条<span class="cite-ref" id="citation--huebler2026angularmuown--9"> (<a href="#bib-huebler2026angularmuown">2</a>)<span class="cite-pop"><span class="cite-pop-entry"><span class="cite-pop-num">2. </span>Hübler F, Lion K, Orvieto A, He N. Muown Implicitly Performs Angular Step-size Decay. 2026. <a href="https://arxiv.org/abs/2606.23637" target="_blank" rel="noopener noreferrer">https://arxiv.org/abs/2606.23637</a></span></span></span>。</p></div>
+</li>
+</ul>
+<h2 id="4-有效学习率elr范数控制的效果能否用调学习率复现">4. 有效学习率（ELR）：范数控制的效果能否用调学习率复现？<a class="heading-anchor" href="#4-有效学习率elr范数控制的效果能否用调学习率复现" aria-label="跳转到本节">#</a></h2>
+<p>前文的探索说明，名义学习率相同，实际旋转步长仍会随参数尺度与调度剧烈变化。接下来将视角从“逐行转角”扩展到“矩阵级”，结合 ELR 对齐实验<span class="cite-ref" id="citation--liu2026elr--10"> (<a href="#bib-liu2026elr">3</a>)<span class="cite-pop"><span class="cite-pop-entry"><span class="cite-pop-num">3. </span>Liu Z, Zheng R, Zhang S, Tian C, Chen K, Zhang Z, et al. Effective Learning Rate Governs Loss Dynamics in Language Model Pretraining. 2026. <a href="https://arxiv.org/abs/2608.24814" target="_blank" rel="noopener noreferrer">https://arxiv.org/abs/2608.24814</a></span></span></span> 与 Hyperball 的转角分析<span class="cite-ref" id="citation--xiao2026nofreelunch--11"> (<a href="#bib-xiao2026nofreelunch">4</a>)<span class="cite-pop"><span class="cite-pop-entry"><span class="cite-pop-num">4. </span>Xiao Y, Sun J, Gao Z, Wei Z, Wang C, Tao R, et al. Hyperball May Not Be a Free Lunch. 2026. <a href="https://arxiv.org/abs/2607.22444" target="_blank" rel="noopener noreferrer">https://arxiv.org/abs/2607.22444</a></span></span></span>，进一步追问：是否存在更本质的学习率表示，使得对齐这种有效学习率后可以直接复现损失曲线？</p>
+<p>引入三个矩阵级度量：</p>
+<span class="math-tight-anchor" aria-hidden="true"></span>
+\[\gamma_t=\frac{\eta_t}{\|\bm W_t\|_F},\qquad
+\rho_t=\frac{\eta_t\|\bm O_t\|_F}{\|\bm W_t\|_F},\qquad
+\theta_t=\angle(\bm W_t,\bm W_{t+1}).\]
+<span class="math-tight-after-anchor" aria-hidden="true"></span>
+<ul>
+<li>有效学习率（ELR）\(\gamma_t\)：名义学习率与权重 Frobenius 范数之比；</li>
+<li>相对更新幅度 \(\rho_t\)：进一步乘上优化器更新方向的范数；</li>
+<li>实际转角 \(\theta_t\)：权重更新前后的夹角，同时取决于切向与径向分量。</li>
+</ul>
+<p>在更新范数近似稳定、小步且近切向的条件下，三者之间存在直接对应。</p>
+<p>ELR 论文<span class="cite-ref" id="citation--liu2026elr--12"> (<a href="#bib-liu2026elr">3</a>)<span class="cite-pop"><span class="cite-pop-entry"><span class="cite-pop-num">3. </span>Liu Z, Zheng R, Zhang S, Tian C, Chen K, Zhang Z, et al. Effective Learning Rate Governs Loss Dynamics in Language Model Pretraining. 2026. <a href="https://arxiv.org/abs/2608.24814" target="_blank" rel="noopener noreferrer">https://arxiv.org/abs/2608.24814</a></span></span></span> 设计了一组高度受控的成对实验：先选定一条参考运行，记录其每一步的目标 \(\gamma_t\)；然后为对比运行指定截然不同的名义学习率曲线，并在每一步强制将权重范数设为 \(\eta_t/\gamma_t\) 以锁死 ELR 轨迹，同时固定初始化、数据顺序与全部随机性。结果显示，尽管名义学习率与权重范数的轨迹大相径庭，只要 ELR 轨迹一致，宏观损失曲线几乎完全重合（collapse）。</p>
+<div class="figure"><p><img  src="/_astro/fig7.c6GWL01L_Z1ppMJH.webp" alt="ELR 论文 Figure 1：Llama-124M 与 Qwen3-MoE-586M 上不同学习率与范数调度在 ELR 匹配后的训练损失" width="1440" height="544" loading="lazy" decoding="async"></p><p>图 7：ELR 对齐实验。(a) Llama-124M、(b) Qwen3-MoE-586M，均在 FineWeb 上训练；每组左侧三栏是学习率、权重范数与 ELR 的调度，右侧是训练损失。三条非恒定学习率调度（线性下降、正弦、线性上升）搭配各自的范数调度后，ELR 轨迹与参考运行重合，损失曲线也随之重合，collapse 误差在 \(1.8\times10^{-3}\)–\(4.1\times10^{-3}\) 之间<span class="cite-ref" id="citation--liu2026elr--13"> (<a href="#bib-liu2026elr">3</a>)<span class="cite-pop"><span class="cite-pop-entry"><span class="cite-pop-num">3. </span>Liu Z, Zheng R, Zhang S, Tian C, Chen K, Zhang Z, et al. Effective Learning Rate Governs Loss Dynamics in Language Model Pretraining. 2026. <a href="https://arxiv.org/abs/2608.24814" target="_blank" rel="noopener noreferrer">https://arxiv.org/abs/2608.24814</a></span></span></span>。</p></div>
+<p>为了更贴近真实机制检验，作者进一步保留对比运行自身的范数演化，不再干预范数，而是只调整其学习率使 ELR 对齐目标运行：</p>
+<ul>
+<li>复现 Weight Decay：目标为带 weight decay（\(\lambda=0.1\)）的 AdamW，对比组去掉 weight decay。使用原学习率时两条损失曲线明显偏离；按目标 ELR 调整学习率后，损失重新紧贴目标，平均误差仅 0.0048。</li>
+<li>复现 Hyperball（MuonH）：以 MuonH 为目标，对比普通带 weight decay 的 Muon。对齐 ELR 后两者同样高度接近，在 7500 步之后（避开初期瞬态）报告的平均误差仅 0.0012。</li>
+</ul>
+<div class="figure"><p><img  src="/_astro/fig8.B9uAG9TM_Z1O8ry2.webp" alt="ELR 论文 Figure 5：以带 weight decay 的 AdamW 和 MuonH 为目标，只调整学习率对齐 ELR 后的训练损失" width="1440" height="461" loading="lazy" decoding="async"></p><p>图 8：只调学习率的 ELR 对齐。(a) 以带 weight decay（\(\lambda=0.1\)）的 AdamW 为目标，去掉 weight decay 的对比运行在原学习率下（蓝）损失明显偏离，按目标 ELR 调整学习率后（红）重新贴合目标（灰虚线），collapse 误差 \(4.8\times10^{-3}\)；(b) 以 MuonH 为目标对齐普通 Muon，7.5k 步之后的平均误差为 \(1.2\times10^{-3}\)<span class="cite-ref" id="citation--liu2026elr--14"> (<a href="#bib-liu2026elr">3</a>)<span class="cite-pop"><span class="cite-pop-entry"><span class="cite-pop-num">3. </span>Liu Z, Zheng R, Zhang S, Tian C, Chen K, Zhang Z, et al. Effective Learning Rate Governs Loss Dynamics in Language Model Pretraining. 2026. <a href="https://arxiv.org/abs/2608.24814" target="_blank" rel="noopener noreferrer">https://arxiv.org/abs/2608.24814</a></span></span></span>。</p></div>
+<p>这说明在这些实验中，范数控制对损失动力学的主要影响，可以通过它所诱导的 ELR 时间序列来复现。</p>
+<h2 id="5-hyperball角有效学习率与调度陷阱">5. Hyperball：角有效学习率与调度陷阱<a class="heading-anchor" href="#5-hyperball角有效学习率与调度陷阱" aria-label="跳转到本节">#</a></h2>
+<p>Hyperball May Not Be a Free Lunch 一文<span class="cite-ref" id="citation--xiao2026nofreelunch--15"> (<a href="#bib-xiao2026nofreelunch">4</a>)<span class="cite-pop"><span class="cite-pop-entry"><span class="cite-pop-num">4. </span>Xiao Y, Sun J, Gao Z, Wei Z, Wang C, Tao R, et al. Hyperball May Not Be a Free Lunch. 2026. <a href="https://arxiv.org/abs/2607.22444" target="_blank" rel="noopener noreferrer">https://arxiv.org/abs/2607.22444</a></span></span></span> 从实际转角出发，把更新范数以及参数与更新方向的余弦夹角 \(c\) 一并纳入分析，给出了矩阵级的精确转角公式：</p>
+<span class="math-tight-anchor" aria-hidden="true"></span>
+\[\theta=\arctan\left(\frac{\eta\|\bm O\|_F\sqrt{1-c^2}}{\alpha\|\bm W\|_F-\eta c\|\bm O\|_F}\right).\]
+<span class="math-tight-after-anchor" aria-hidden="true"></span>
+<p>其中 \(c={\langle\bm W,\bm O\rangle}_F/(\|\bm W\|_F\|\bm O\|_F)\)，\(\alpha=1-\eta\lambda\) 是 decoupled weight decay 的收缩系数。</p>
+<p>很多人实验 MuonH 时会发现，loss 相比普通的 MuonWD 经常表现为前期慢、后期反超，此前一种常见猜测是：固定范数移除了径向更新，导致前期偏慢。但论文的数值敏感性分析显示，在所测训练配置中，径向项对当前一步角有效学习率的直接影响较小。因此，单靠“去掉径向更新”不足以解释 MuonH 先慢后快的动态。</p>
+<p>更直接的解释在于步长演化：Hyperball 同时固定参数范数并归一化候选更新，初期夹角趋稳后，其角有效学习率几乎直接跟随名义学习率调度；而带 weight decay 的 MuonWD 还会受到参数范数增长的调制。</p>
+<p>为了验证这一判断，作者进行了双向对齐实验：</p>
+<ul>
+<li>以 MuonWD 为目标，保持 MuonH 的更新流程不变，仅逐层、逐步调整其学习率以匹配目标角有效学习率；</li>
+<li>反过来，以 MuonH 为目标，仅调整 MuonWD 的学习率。</li>
+</ul>
+<p>两个方向上，对齐后的损失曲线都紧密贴近各自目标（所需的学习率乘子随时间与层动态变化）。这一双向证据表明：在所测配置中，Hyperball 与 MuonWD 的主要训练差异在很大程度上可由有效步长随时间的变化来复现。</p>
+<div class="figure"><p><img  src="/_astro/fig9.CSxFKYKQ_Z1VJjwY.webp" alt="Hyperball May Not Be a Free Lunch 论文 Figure 3：MuonH 与 MuonWD 双向对齐实验的损失曲线与所需的学习率乘子" width="1440" height="318" loading="lazy" decoding="async"></p><p>图 9：Hyperball 与 MuonWD 的双向对齐实验。(a) 以 MuonWD 为目标、只调整 MuonH 的学习率后，损失曲线与目标重合；(b) 所需的学习率乘子从约 0.8 升到 1.1，阴影是跨层的波动范围；(c)(d) 是反向实验，以 MuonH 为目标调整 MuonWD 的学习率，乘子从约 1.4 降到 1.0<span class="cite-ref" id="citation--xiao2026nofreelunch--16"> (<a href="#bib-xiao2026nofreelunch">4</a>)<span class="cite-pop"><span class="cite-pop-entry"><span class="cite-pop-num">4. </span>Xiao Y, Sun J, Gao Z, Wei Z, Wang C, Tao R, et al. Hyperball May Not Be a Free Lunch. 2026. <a href="https://arxiv.org/abs/2607.22444" target="_blank" rel="noopener noreferrer">https://arxiv.org/abs/2607.22444</a></span></span></span>。</p></div>
+<div class="figure"><p><img  src="/_astro/fig10.OzXNAqQh_Z2qdVnM.webp" alt="Hyperball May Not Be a Free Lunch 论文 Figure 4：不同衰减调度下 MuonH 变体与 Muon 的验证损失及对应学习率" width="1440" height="331" loading="lazy" decoding="async"></p><p>图 10：(a) MuonWD、MuonH 与两种更激进衰减的 MuonH 变体（Z、Ours）的验证损失；(b) 对应的矩阵学习率；(c)(d) 另一组调度下的 Muon、MuonH、MuonH-Quad 与 MuonH-SuperExp，其中 SuperExp 的学习率在 1000 步达到峰值后急跌到接近零<span class="cite-ref" id="citation--xiao2026nofreelunch--17"> (<a href="#bib-xiao2026nofreelunch">4</a>)<span class="cite-pop"><span class="cite-pop-entry"><span class="cite-pop-num">4. </span>Xiao Y, Sun J, Gao Z, Wei Z, Wang C, Tao R, et al. Hyperball May Not Be a Free Lunch. 2026. <a href="https://arxiv.org/abs/2607.22444" target="_blank" rel="noopener noreferrer">https://arxiv.org/abs/2607.22444</a></span></span></span>。</p></div>
+<p>既然 Hyperball 早期有效学习率偏大，作者又直接尝试用更激进的多项式衰减来加速收敛：</p>
+<span class="math-tight-anchor" aria-hidden="true"></span>
+\[\eta_{\mathrm{Ours}}(t)=\eta_0\left[1-\left(\frac tT\right)^{0.4}\right],
+\qquad
+\eta_{\mathrm{Z}}(t)=\eta_0\left[1-\left(\frac tT\right)^{1/2}\right].\]
+<span class="math-tight-after-anchor" aria-hidden="true"></span>
+<p>由于 \(t/T\) 在 \((0,1)\) 之间，幂次越小 \((t/T)^p\) 越大，学习率被压得越低（\(p=0.4\) 比 \(p=0.5\) 衰减更激进）。又因为 Hyperball 固定了参数半径与更新范数，名义学习率曲线几乎直接等同于角有效步长调度。这组实验中，末段排序为 \(\text{Ours} &#x3C; \text{Z} &#x3C; \text{MuonWD} &#x3C; \text{普通 MuonH}\)。</p>
+<p>另一组调度实验里的 Quad 与 SuperExp（定义见<a href="https://github.com/mangocrazz/hyperball-may-not-be-a-free-lunch" target="_blank" rel="noopener noreferrer">论文配套代码</a>）分别是同一族多项式衰减中 \(p=2\) 的情形和一个三段式调度：</p>
+<span class="math-tight-anchor" aria-hidden="true"></span>
+\[\eta_{\mathrm{Quad}}(t)=\eta_0\left[1-\left(\frac tT\right)^2\right],\]
+<span class="math-tight-after-anchor" aria-hidden="true"></span>
+\[\eta_{\mathrm{SuperExp}}(t)=
+\begin{cases}
+\eta_b+(\eta_p-\eta_b)\dfrac{t}{t_w}, &#x26; 0\le t\le t_w,\\
+\eta_p\left(\dfrac{\eta_s}{\eta_p}\right)^{\left(\frac{t-t_w}{t_s-t_w}\right)^2}, &#x26; t_w&#x3C;t\le t_s,\\
+\eta_s\left(1-\dfrac{t-t_s}{t_e-t_s}\right), &#x26; t_s&#x3C;t\le t_e,\\
+0, &#x26; t>t_e.
+\end{cases}\]
+<span class="math-tight-after-anchor" aria-hidden="true"></span>
+<p>其中 \(\eta_b\)、\(\eta_p\)、\(\eta_s\) 分别是起始、warmup 结束与切换点处的学习率，\(t_w\)、\(t_s\)、\(t_e\) 分别是 warmup 结束、指数段切换为线性段与学习率归零的步数；论文设置为 \(\eta_b=0.018\)、\(\eta_p=0.03\)、\(\eta_s=0.0018\)，\(t_w=1000\)、\(t_s=2000\)、\(t_e=3200\)，Quad 取 \(\eta_0=0.04\)、\(T=3200\)。SuperExp 中间一段把指数衰减的进度再平方一次，2000 步时学习率已跌到峰值的 6%。这组实验中，SuperExp 在第 2000 步、Quad 在约 2375 步超过普通 Muon；但 SuperExp 的损失在约 2750 步被 Muon 重新超过，最终成为四条曲线中最差的一条；Quad 最终则与 Muon、MuonH 基本持平。</p>
+<p>这里的实验指出，曲线的相对领先顺序由调度决定。固定参数与更新范数并没有自动送来最优训练日程，它只是把调度的作用更赤裸地暴露了出来——这也与前文介绍的 AngularMuown 形成了闭环：显式控制角步长提供了清晰的调节接口，但具体如何衰减，仍有待进一步探索。</p>
+<h2 id="6-总结三点核心判断">6. 总结：三点核心判断<a class="heading-anchor" href="#6-总结三点核心判断" aria-label="跳转到本节">#</a></h2>
+<ol>
+<li>实际步长需要把幅值和方向结合起来理解。相同的名义学习率，并不意味着相同的实际转角。</li>
+<li>范数控制带来的很大一部分损失变化，可以用有效步长调度来复现。</li>
+<li>固定范数本身并不会自动给出合适的调度。Hyperball 的调度实验表明，更激进的衰减确实能让模型在早期更快达到目标损失，但也可能因为后劲不足而在后期被基线反超。</li>
+</ol>
+<section class="article-citation"><h2 id="引用本文">引用本文<a class="heading-anchor" href="#引用本文" aria-label="跳转到本节">#</a></h2><pre><code>@online{muon_norm_control_2026,
+  title = {范数控制与角步长调度：从 Muon 到 Hyperball},
+  author = {Haoyu Tang},
+  year = {2026},
+  url = {https://blog.himalalps.top/muon-norm-control}
+}</code></pre></section>
+<h2 id="参考文献">参考文献<a class="heading-anchor" href="#参考文献" aria-label="跳转到本节">#</a></h2><div id="refs" class="references csl-bib-body">
+  <div class="csl-entry" id="bib-lion2026muown">
+    <div class="csl-left-margin">1. </div><div class="csl-right-inline">Lion K, Hübler F, Li B, Orvieto A, He N. Muown: Row-Norm Control for Muon Optimization. 2026. <a href="https://arxiv.org/abs/2605.10797" target="_blank" rel="noopener noreferrer">https://arxiv.org/abs/2605.10797</a></div>
+  </div>
+  <div class="csl-entry" id="bib-huebler2026angularmuown">
+    <div class="csl-left-margin">2. </div><div class="csl-right-inline">Hübler F, Lion K, Orvieto A, He N. Muown Implicitly Performs Angular Step-size Decay. 2026. <a href="https://arxiv.org/abs/2606.23637" target="_blank" rel="noopener noreferrer">https://arxiv.org/abs/2606.23637</a></div>
+  </div>
+  <div class="csl-entry" id="bib-liu2026elr">
+    <div class="csl-left-margin">3. </div><div class="csl-right-inline">Liu Z, Zheng R, Zhang S, Tian C, Chen K, Zhang Z, et al. Effective Learning Rate Governs Loss Dynamics in Language Model Pretraining. 2026. <a href="https://arxiv.org/abs/2608.24814" target="_blank" rel="noopener noreferrer">https://arxiv.org/abs/2608.24814</a></div>
+  </div>
+  <div class="csl-entry" id="bib-xiao2026nofreelunch">
+    <div class="csl-left-margin">4. </div><div class="csl-right-inline">Xiao Y, Sun J, Gao Z, Wei Z, Wang C, Tao R, et al. Hyperball May Not Be a Free Lunch. 2026. <a href="https://arxiv.org/abs/2607.22444" target="_blank" rel="noopener noreferrer">https://arxiv.org/abs/2607.22444</a></div>
+  </div>
+</div>
+<script type="text/javascript">(function() {
+  var s = document.createElement('script');
+  s.src = 'https://giscus.app/client.js';
+  s.dataset.repo = 'himalalps/blog'; s.dataset.repoId = 'R_kgDORl6gRw';
+  s.dataset.category = 'Announcements'; s.dataset.categoryId = 'DIC_kwDORl6gR84DEfeQ';
+  s.dataset.mapping = 'pathname'; s.dataset.strict = '0'; s.dataset.reactionsEnabled = '1';
+  s.dataset.emitMetadata = '0'; s.dataset.inputPosition = 'top';
+  s.dataset.theme = document.documentElement.dataset.theme === 'dark' ? 'noborder_dark' : 'noborder_light';
+  s.dataset.lang = 'zh-CN'; s.dataset.loading = 'lazy'; s.crossOrigin = 'anonymous'; s.async = true;
+  document.currentScript.parentNode.insertBefore(s, document.currentScript.nextSibling);
+})();</script><script type="text/javascript">(() => {
+  const getTheme = () => document.documentElement.dataset.theme === 'dark' ? 'noborder_dark' : 'noborder_light';
+  const update = () => { const frame = document.querySelector('.giscus-frame');
+    if (frame) frame.contentWindow.postMessage({ giscus: { setConfig: { theme: getTheme() } } }, 'https://giscus.app'); };
+  new MutationObserver(update).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
+  new MutationObserver(update).observe(document.body, { childList: true, subtree: true }); update();
+})();</script> </article> </div> <script>(function(){const productionHostname = "blog.himalalps.top";
+
+      // Local previews and alternate deployment domains must not send counts.
+      if (window.location.hostname === productionHostname && !window.location.port) {
+        const script = document.createElement('script');
+        script.defer = true;
+        script.src = 'https://vercount.one/js';
+        document.body.appendChild(script);
+      }
+    })();</script> </main> <footer data-astro-cid-sckkx6r4> <div class="footer-content" data-astro-cid-sckkx6r4> <p data-astro-cid-sckkx6r4>&copy; 2026 Vibe</p> <a href="https://github.com/himalalps/blog" class="github-link" title="GitHub 仓库" aria-label="GitHub 仓库" target="_blank" rel="noreferrer" data-astro-cid-sckkx6r4> <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" aria-hidden="true" fill="currentColor" data-astro-cid-sckkx6r4> <path d="M12 .5a12 12 0 0 0-3.79 23.39c.6.11.82-.26.82-.58v-2.03c-3.34.73-4.04-1.61-4.04-1.61-.55-1.39-1.34-1.76-1.34-1.76-1.09-.75.08-.74.08-.74 1.2.09 1.84 1.23 1.84 1.23 1.07 1.83 2.81 1.3 3.5.99.11-.77.42-1.3.76-1.6-2.67-.3-5.47-1.34-5.47-5.93 0-1.31.47-2.38 1.23-3.22-.12-.3-.53-1.52.12-3.18 0 0 1-.32 3.3 1.23a11.5 11.5 0 0 1 6 0c2.3-1.55 3.3-1.23 3.3-1.23.65 1.66.24 2.88.12 3.18.77.84 1.23 1.91 1.23 3.22 0 4.6-2.8 5.62-5.48 5.92.43.37.81 1.1.81 2.22v3.29c0 .32.22.69.83.57A12 12 0 0 0 12 .5Z" data-astro-cid-sckkx6r4></path> </svg> </a> <a href="https://himalalps.top" class="home-link" title="返回主站" aria-label="返回主站" target="_blank" rel="noreferrer" data-astro-cid-sckkx6r4> <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" data-astro-cid-sckkx6r4> <path d="m3 10 9-7 9 7" data-astro-cid-sckkx6r4></path> <path d="M5 9.5V21h14V9.5" data-astro-cid-sckkx6r4></path> <path d="M9 21v-6h6v6" data-astro-cid-sckkx6r4></path> </svg> </a> <a href="/rss.xml" class="rss-link" title="RSS Feed" data-astro-cid-sckkx6r4> <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" data-astro-cid-sckkx6r4> <path d="M4 11a9 9 0 0 1 9 9" data-astro-cid-sckkx6r4></path> <path d="M4 4a16 16 0 0 1 16 16" data-astro-cid-sckkx6r4></path> <circle cx="5" cy="19" r="1" data-astro-cid-sckkx6r4></circle> </svg> </a> </div> </footer>  <!-- Copy code functionality -->     </body> </html> 
